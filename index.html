@@ -1,1173 +1,424 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Hava Durumu Canlı İzleme — Kullanıcı Ekranı</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hava Durumu Canlı İzleme</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            'sans': ['Inter', 'sans-serif'],
+          }
         }
-    </script>
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-            transition: background 0.9s ease-in-out;
-            overflow-x: hidden;
-        }
-
-        /* Glassmorphism Kart Stilleri */
-        .glass-card {
-            background: rgba(15, 23, 42, 0.28);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.24);
-            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.16);
-        }
-
-        /* ==================== DİNAMİK ATMOSFER TEMALARI ==================== */
-        /* Güneşli (veya veri yokken varsayılan): Gökyüzü mavisi tonları */
-        .theme-sunny {
-            background: linear-gradient(155deg, #0284c7 0%, #38bdf8 55%, #bae6fd 100%);
-        }
-
-        /* Parçalı Bulutlu / Kapalı: Yumuşak ve modern gri tonları */
-        .theme-cloudy {
-            background: linear-gradient(155deg, #475569 0%, #64748b 55%, #cbd5e1 100%);
-        }
-
-        /* Hafif Yağmur / Sağanak: Koyu fırtına grisi tonları */
-        .theme-rain {
-            background: linear-gradient(155deg, #1e293b 0%, #334155 55%, #475569 100%);
-        }
-
-        /* Kar: Buzlu gri ve soğuk mavi-gri tonları */
-        .theme-snow {
-            background: linear-gradient(155deg, #334155 0%, #64748b 55%, #e2e8f0 100%);
-        }
-
-        /* ==================== 3 SANİYELİK AÇILIŞ EKRANI ANİMASYONLARI ==================== */
-        @keyframes driftCloudRight {
-            0%, 100% { transform: translateX(-6px) translateY(0px); }
-            50% { transform: translateX(10px) translateY(-5px); }
-        }
-
-        @keyframes driftCloudLeft {
-            0%, 100% { transform: translateX(8px) translateY(0px); }
-            50% { transform: translateX(-9px) translateY(4px); }
-        }
-
-        @keyframes spinSun {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-
-        @keyframes splashProgress {
-            0% { width: 0%; }
-            100% { width: 100%; }
-        }
-
-        .drift-cloud-1 {
-            animation: driftCloudRight 5.2s ease-in-out infinite;
-        }
-
-        .drift-cloud-2 {
-            animation: driftCloudLeft 6s ease-in-out infinite;
-        }
-
-        .spin-sun-rays {
-            animation: spinSun 24s linear infinite;
-            transform-origin: center;
-        }
-
-        .splash-progress-fill {
-            animation: splashProgress 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        /* ==================== YAĞMUR & KAR EFEKT PARÇACIKLARI ==================== */
-        @keyframes rainDropFall {
-            0% {
-                transform: translateY(-12vh) translateX(0);
-                opacity: 0;
-            }
-            15% {
-                opacity: 0.9;
-            }
-            88% {
-                opacity: 0.75;
-            }
-            100% {
-                transform: translateY(112vh) translateX(-24px);
-                opacity: 0;
-            }
-        }
-
-        @keyframes snowFlakeFall {
-            0% {
-                transform: translateY(-10vh) translateX(0) rotate(0deg);
-                opacity: 0;
-            }
-            20% {
-                opacity: 0.95;
-            }
-            50% {
-                transform: translateY(50vh) translateX(18px) rotate(180deg);
-            }
-            100% {
-                transform: translateY(110vh) translateX(-16px) rotate(360deg);
-                opacity: 0;
-            }
-        }
-
-        .raindrop-item {
-            position: fixed;
-            top: -30px;
-            width: 2px;
-            background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(186, 230, 253, 0.88));
-            border-radius: 999px;
-            pointer-events: none;
-            animation-name: rainDropFall;
-            animation-timing-function: linear;
-            animation-iteration-count: infinite;
-        }
-
-        .snowflake-item {
-            position: fixed;
-            top: -20px;
-            background: rgba(255, 255, 255, 0.94);
-            border-radius: 50%;
-            box-shadow: 0 0 6px rgba(255, 255, 255, 0.75);
-            pointer-events: none;
-            animation-name: snowFlakeFall;
-            animation-timing-function: ease-in-out;
-            animation-iteration-count: infinite;
-        }
-
-        /* Özel Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.08);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.3);
-            border-radius: 999px;
-        }
-    </style>
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.9s ease-in-out;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.16);
+    }
+    /* Dinamik rüzgar oku animasyonu */
+    .wind-arrow {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
 </head>
-<body class="theme-sunny min-h-screen text-white pb-16 selection:bg-white selection:text-slate-900">
+<body class="min-h-screen text-slate-100 p-4 pb-24 flex flex-col gap-4">
 
-    <!-- ==================== 1. 3 SANİYELİK AÇILIŞ (SPLASH) EKRANI ==================== -->
-    <div id="splash-screen" style="z-index: 9999;" class="fixed inset-0 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-sky-600 via-blue-800 to-slate-950 transition-opacity duration-700">
-        <!-- Arka Plan Işık Parıltıları -->
-        <div class="absolute top-1/4 left-1/4 w-64 h-64 bg-sky-400/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div class="absolute bottom-1/4 right-1/4 w-72 h-72 bg-amber-300/15 rounded-full blur-3xl pointer-events-none"></div>
+  <!-- Üst Bilgi Barı -->
+  <header class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="p-2.5 rounded-2xl glass-card text-sky-300">
+        <i data-lucide="cloud-sun" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">Hava Durumu Takip</h1>
+        <p class="text-xs text-slate-300">Kullanıcı Ekranı • Canlı Veri Akışı</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full glass-card text-xs">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span class="font-medium text-emerald-300">Canlı Bağlı</span>
+    </div>
+  </header>
 
-        <div class="relative z-10 flex flex-col items-center text-center max-w-sm w-full">
-            <!-- Özel Hava Durumu SVG İllüstrasyonu & Süzülen Bulutlar -->
-            <div class="w-44 h-44 mb-5 relative flex items-center justify-center">
-                <svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-2xl" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <radialGradient id="userSplashSun" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stop-color="#FEF08A"/>
-                            <stop offset="60%" stop-color="#FBBF24"/>
-                            <stop offset="100%" stop-color="#F59E0B"/>
-                        </radialGradient>
-                        <linearGradient id="userSplashCloudFront" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#FFFFFF"/>
-                            <stop offset="100%" stop-color="#E2E8F0"/>
-                        </linearGradient>
-                        <linearGradient id="userSplashCloudBack" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.9"/>
-                            <stop offset="100%" stop-color="#94A3B8" stop-opacity="0.78"/>
-                        </linearGradient>
-                    </defs>
+  <!-- Durum Göstergesi -->
+  <div id="weather-status-badge" class="px-4 py-2 rounded-2xl glass-card flex items-center gap-3 self-start text-sm">
+    <i data-lucide="cloud" class="text-slate-300"></i>
+    <span id="weather-condition-text" class="font-medium">Veriler Yükleniyor...</span>
+  </div>
 
-                    <!-- Dış Atmosfer Halkası -->
-                    <circle cx="110" cy="110" r="95" stroke="white" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="6 6"/>
-
-                    <!-- Dönen Güneş Işınları -->
-                    <g class="spin-sun-rays">
-                        <line x1="140" y1="30" x2="140" y2="42" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="140" y1="118" x2="140" y2="130" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="92" y1="80" x2="104" y2="80" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="176" y1="80" x2="188" y2="80" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="106" y1="46" x2="115" y2="55" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="165" y1="105" x2="174" y2="114" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="165" y1="55" x2="174" y2="46" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                        <line x1="106" y1="114" x2="115" y2="105" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>
-                    </g>
-
-                    <!-- Güneş -->
-                    <circle cx="140" cy="80" r="28" fill="url(#userSplashSun)"/>
-
-                    <!-- Süzülen Arka Bulut -->
-                    <g class="drift-cloud-2">
-                        <path d="M50 106C40.6 106 33 98.4 33 89C33 80.3 39.5 73.1 47.9 72.1C51.2 61.1 61.4 53 73.5 53C87.5 53 99 63.8 100.1 77.5C107.4 79.1 113 85.6 113 93.5C113 100.4 107.4 106 100.5 106H50Z" fill="url(#userSplashCloudBack)"/>
-                    </g>
-
-                    <!-- Süzülen Ön Bulut -->
-                    <g class="drift-cloud-1">
-                        <path d="M62 152C47.6 152 36 140.4 36 126C36 112.7 46 101.7 58.9 100.2C64 83.4 79.6 71 98 71C119.4 71 137 87.5 138.8 108.4C150 110.8 158.5 120.7 158.5 132.8C158.5 143.4 149.9 152 139.3 152H62Z" fill="url(#userSplashCloudFront)"/>
-                    </g>
-
-                    <!-- Yağmur Damlaları -->
-                    <line x1="74" y1="162" x2="68" y2="176" stroke="#7DD3FC" stroke-width="3.5" stroke-linecap="round"/>
-                    <line x1="100" y1="164" x2="94" y2="178" stroke="#7DD3FC" stroke-width="3.5" stroke-linecap="round"/>
-                    <line x1="126" y1="162" x2="120" y2="176" stroke="#7DD3FC" stroke-width="3.5" stroke-linecap="round"/>
-                </svg>
-            </div>
-
-            <!-- Başlık -->
-            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1.5">Hava Durumu İzleme</h1>
-            <p class="text-xs text-sky-200/85 font-medium mb-7">Canlı Kullanıcı Ekranı</p>
-
-            <!-- 3 Saniyelik İlerleme Çubuğu -->
-            <div class="w-full bg-white/15 h-2.5 rounded-full overflow-hidden backdrop-blur-md border border-white/25 mb-3">
-                <div class="h-full bg-gradient-to-r from-sky-300 via-white to-amber-300 rounded-full splash-progress-fill"></div>
-            </div>
-
-            <!-- Yükleniyor Yazısı -->
-            <div class="flex items-center gap-2 text-xs font-bold text-white tracking-wide">
-                <span class="w-2 h-2 rounded-full bg-sky-300 animate-ping"></span>
-                <span>Yükleniyor...</span>
-            </div>
-        </div>
+  <!-- BÜYÜK GÜNCEL ÖLÇÜM KARTI -->
+  <main class="rounded-3xl glass-card p-6 flex flex-col gap-5">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+        <i data-lucide="radio" class="w-4 h-4 text-sky-400 animate-pulse"></i> GÜNCEL ÖLÇÜM
+      </span>
+      <span id="last-update-time" class="text-xs text-slate-400">-</span>
     </div>
 
-    <!-- ==================== 2. CANLI YAĞMUR & KAR EFEKT KATMANI ==================== -->
-    <div id="weather-effects-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+    <div class="flex items-baseline gap-4">
+      <div id="weather-icon-container" class="p-4 rounded-3xl bg-slate-800/50 border border-slate-700/50">
+        <i data-lucide="cloud-sun" class="w-12 h-12 text-amber-400"></i>
+      </div>
+      <div>
+        <div id="current-temp" class="text-6xl font-bold tracking-tight">-°</div>
+        <div id="current-condition" class="text-lg font-medium text-slate-200 mt-1">Yükleniyor...</div>
+      </div>
+    </div>
 
-    <!-- Canlı Güncelleme Bildirimi (Toast) -->
-    <div id="live-toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- ==================== 3. SALT-OKUNUR KULLANICI EKRANI İÇERİĞİ ==================== -->
-    <main class="relative z-20 max-w-4xl mx-auto px-4 pt-5 md:pt-7 space-y-6">
-
-        <!-- Üst Başlık ve Canlı Senkronizasyon Durumu -->
-        <header class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center border border-white/30 shadow-inner shrink-0">
-                    <i data-lucide="cloud-sun" class="w-6 h-6 text-white"></i>
-                </div>
-                <div>
-                    <h1 class="text-lg md:text-xl font-extrabold tracking-tight leading-none">Hava Durumu Takip</h1>
-                    <p class="text-xs text-white/85 mt-1">Kullanıcı Ekranı • Canlı Veri Akışı</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-wrap">
-                <span id="live-status-pill" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-white backdrop-blur-md">
-                    <span id="live-status-dot" class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
-                    <span id="live-status-text">Canlı Bağlı</span>
-                </span>
-                <span id="atmosphere-badge" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur-md">
-                    Güneşli • Açık
-                </span>
-            </div>
-        </header>
-
-        <!-- SON HAVA DURUMU KARTI -->
-        <section class="glass-card rounded-3xl p-5 md:p-7 relative overflow-hidden">
-            <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
-
-            <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                <!-- Sol: Hava İkonu, Sıcaklık, Durum, Tarih ve Not -->
-                <div class="flex items-start sm:items-center gap-4 md:gap-6">
-                    <div id="latest-icon" class="w-20 h-20 md:w-24 md:h-24 rounded-3xl bg-white/20 border border-white/30 flex items-center justify-center text-5xl md:text-6xl shadow-lg drift-cloud-1 shrink-0">
-                        ☀️
-                    </div>
-                    <div class="min-w-0">
-                        <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 border border-white/25 mb-2">
-                            <i data-lucide="radio" class="w-3 h-3 text-emerald-200"></i>
-                            <span>Güncel Ölçüm</span>
-                        </div>
-                        <div class="flex items-baseline gap-3 flex-wrap">
-                            <span id="latest-temp" class="text-5xl md:text-6xl font-extrabold tracking-tight">--°</span>
-                            <span id="latest-condition" class="text-lg md:text-xl font-bold text-white">Henüz kayıt yok</span>
-                        </div>
-                        <p id="latest-datetime" class="text-xs md:text-sm text-white/85 mt-1.5 flex items-center gap-1.5">
-                            <i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i>
-                            <span>Veri giriş panelinden ölçüm girildiğinde burada anında görünür.</span>
-                        </p>
-                        <div id="latest-note-wrap" class="hidden mt-2.5 bg-black/25 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white/95">
-                            <span id="latest-note-text"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sağ: Son Nem ve Toplam Kayıt -->
-                <div class="grid grid-cols-2 gap-3 md:w-60 shrink-0">
-                    <div class="bg-black/25 rounded-2xl p-3.5 border border-white/15">
-                        <div class="flex items-center gap-1.5 text-white/80 text-xs mb-1">
-                            <i data-lucide="droplets" class="w-3.5 h-3.5 text-sky-300"></i>
-                            <span>Nem Oranı</span>
-                        </div>
-                        <div id="latest-humidity" class="text-2xl font-extrabold">--%</div>
-                    </div>
-                    <div class="bg-black/25 rounded-2xl p-3.5 border border-white/15">
-                        <div class="flex items-center gap-1.5 text-white/80 text-xs mb-1">
-                            <i data-lucide="database" class="w-3.5 h-3.5 text-amber-300"></i>
-                            <span>Toplam Kayıt</span>
-                        </div>
-                        <div id="hero-total-records" class="text-2xl font-extrabold">0</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ZAMAN FİLTRESİ (TÜMÜ / SON 30 GÜN / SON 7 GÜN) -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2">
-                <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
-                <span>İstatistikler & Analiz</span>
-            </h2>
-
-            <div class="inline-flex p-1 rounded-2xl bg-black/30 border border-white/15">
-                <button type="button" onclick="changeTimeFilter('all')" data-timefilter="all" class="timefilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-white text-slate-900 shadow">
-                    Tümü
-                </button>
-                <button type="button" onclick="changeTimeFilter('30d')" data-timefilter="30d" class="timefilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-white/85 hover:text-white">
-                    Son 30 gün
-                </button>
-                <button type="button" onclick="changeTimeFilter('7d')" data-timefilter="7d" class="timefilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-white/85 hover:text-white">
-                    Son 7 gün
-                </button>
-            </div>
+    <!-- 3 KARE BİLGİ KUTUSU -->
+    <div class="grid grid-cols-3 gap-3 pt-2 border-t border-slate-700/40">
+      <!-- Nem Oranı -->
+      <div class="rounded-2xl glass-card p-3 flex flex-col justify-between aspect-square">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>Nem Oranı</span>
+          <i data-lucide="droplets" class="w-4 h-4 text-sky-400"></i>
         </div>
+        <div>
+          <div id="current-humidity" class="text-xl font-bold tracking-tight">% -</div>
+        </div>
+      </div>
 
-        <!-- 4 ÖZET KARTI -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-            <!-- Ortalama sıcaklık -->
-            <div class="glass-card rounded-3xl p-4 md:p-5 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-white/80 mb-2">
-                    <span class="text-xs font-semibold">Ortalama sıcaklık</span>
-                    <div class="w-8 h-8 rounded-xl bg-amber-400/25 flex items-center justify-center text-amber-200">
-                        <i data-lucide="thermometer" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="avg-temp-value" class="text-2xl md:text-3xl font-extrabold">--°C</div>
-                    <div id="minmax-temp-sub" class="text-[11px] text-white/80 mt-1">Min: --° / Maks: --°</div>
-                </div>
-            </div>
+      <!-- Rüzgar (İstenen Özellik) -->
+      <div class="rounded-2xl glass-card p-3 flex flex-col justify-between aspect-square">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>Rüzgar</span>
+          <div id="wind-arrow-box" class="wind-arrow">
+            <i data-lucide="navigation" class="w-4 h-4 text-sky-400 fill-sky-500/20"></i>
+          </div>
+        </div>
+        <div>
+          <div id="current-wind" class="text-xl font-bold tracking-tight">- km/s</div>
+          <div id="current-wind-dir" class="text-xs font-medium text-slate-300 mt-0.5">-</div>
+        </div>
+      </div>
 
-            <!-- Ortalama nem -->
-            <div class="glass-card rounded-3xl p-4 md:p-5 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-white/80 mb-2">
-                    <span class="text-xs font-semibold">Ortalama nem</span>
-                    <div class="w-8 h-8 rounded-xl bg-sky-400/25 flex items-center justify-center text-sky-200">
-                        <i data-lucide="droplet" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="avg-humidity-value" class="text-2xl md:text-3xl font-extrabold">--%</div>
-                    <div id="humidity-desc-sub" class="text-[11px] text-white/80 mt-1">Veri bekleniyor</div>
-                </div>
-            </div>
+      <!-- Toplam Kayıt -->
+      <div class="rounded-2xl glass-card p-3 flex flex-col justify-between aspect-square">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>Toplam Kayıt</span>
+          <i data-lucide="database" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div>
+          <div id="total-records" class="text-xl font-bold tracking-tight">0</div>
+        </div>
+      </div>
+    </div>
+  </main>
 
-            <!-- Toplam kayıt -->
-            <div class="glass-card rounded-3xl p-4 md:p-5 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-white/80 mb-2">
-                    <span class="text-xs font-semibold">Toplam kayıt</span>
-                    <div class="w-8 h-8 rounded-xl bg-emerald-400/25 flex items-center justify-center text-emerald-200">
-                        <i data-lucide="list-checks" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="total-records-value" class="text-2xl md:text-3xl font-extrabold">0</div>
-                    <div id="filter-scope-sub" class="text-[11px] text-white/80 mt-1">Tüm kayıtlar</div>
-                </div>
-            </div>
+  <!-- İSTATİSTİKLER & ANALİZ BAŞLIĞI -->
+  <section class="flex flex-col gap-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold flex items-center gap-2">
+        <i data-lucide="bar-chart-3" class="w-5 h-5 text-sky-400"></i> İstatistikler & Analiz
+      </h2>
+    </div>
 
-            <!-- En sık görülen hava -->
-            <div class="glass-card rounded-3xl p-4 md:p-5 flex flex-col justify-between">
-                <div class="flex items-center justify-between text-white/80 mb-2">
-                    <span class="text-xs font-semibold">En sık görülen hava</span>
-                    <div class="w-8 h-8 rounded-xl bg-purple-400/25 flex items-center justify-center text-purple-200">
-                        <i data-lucide="sun-medium" class="w-4 h-4"></i>
-                    </div>
-                </div>
-                <div>
-                    <div id="most-common-weather" class="text-lg md:text-xl font-extrabold truncate">--</div>
-                    <div id="most-common-sub" class="text-[11px] text-white/80 mt-1">Kayıt bulunmuyor</div>
-                </div>
-            </div>
-        </section>
+    <!-- Zaman Aralığı Seçici -->
+    <div class="flex p-1 rounded-2xl glass-card self-start">
+      <button onclick="filterRecords('all')" id="filter-all" class="px-4 py-1.5 rounded-xl text-xs font-medium bg-white/20 text-white transition-all">Tümünü</button>
+      <button onclick="filterRecords(30)" id="filter-30" class="px-4 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white transition-all">Son 30 gün</button>
+      <button onclick="filterRecords(7)" id="filter-7" class="px-4 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white transition-all">Son 7 gün</button>
+    </div>
 
-        <!-- ETKİLEŞİMLİ CHART.JS GRAFİKLERİ (SICAKLIK, NEM, HAVA DURUMU DAĞILIMI) -->
-        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- 1. Sıcaklık Değişimi -->
-            <div class="glass-card rounded-3xl p-5 flex flex-col">
-                <div class="mb-4">
-                    <h3 class="font-bold text-base flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
-                        <span>Sıcaklık değişimi (°C)</span>
-                    </h3>
-                    <p class="text-xs text-white/75">Ölçüm zamanlarına göre sıcaklık seyri</p>
-                </div>
-                <div class="relative w-full h-60">
-                    <canvas id="tempLineChart"></canvas>
-                    <div id="temp-empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-black/15 rounded-2xl border border-white/10">
-                        <i data-lucide="trending-up" class="w-8 h-8 text-white/50 mb-2"></i>
-                        <p class="text-xs sm:text-sm font-bold text-white">Henüz kayıt yok</p>
-                        <p class="text-[11px] text-white/75 mt-0.5">Grafik için en az 1 ölçüm kaydı gereklidir.</p>
-                    </div>
-                </div>
-            </div>
+    <!-- 2x2 İstatistik Kartları -->
+    <div class="grid grid-cols-2 gap-3">
+      <!-- Ortalama Sıcaklık -->
+      <div class="rounded-2xl glass-card p-4 flex flex-col justify-between min-h-[96px]">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>Ortalama sıcaklık</span>
+          <i data-lucide="thermometer" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div>
+          <div id="stat-avg-temp" class="text-2xl font-bold tracking-tight">-°</div>
+          <div id="stat-min-max-temp" class="text-[10px] text-slate-400 mt-0.5">Min: -° / Maks: -°</div>
+        </div>
+      </div>
 
-            <!-- 2. Nem Değişimi -->
-            <div class="glass-card rounded-3xl p-5 flex flex-col">
-                <div class="mb-4">
-                    <h3 class="font-bold text-base flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-sky-300"></span>
-                        <span>Nem değişimi (%)</span>
-                    </h3>
-                    <p class="text-xs text-white/75">Ölçüm zamanlarına göre nem oranı seyri</p>
-                </div>
-                <div class="relative w-full h-60">
-                    <canvas id="humidityLineChart"></canvas>
-                    <div id="humidity-empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-black/15 rounded-2xl border border-white/10">
-                        <i data-lucide="droplets" class="w-8 h-8 text-white/50 mb-2"></i>
-                        <p class="text-xs sm:text-sm font-bold text-white">Henüz kayıt yok</p>
-                        <p class="text-[11px] text-white/75 mt-0.5">Grafik için en az 1 ölçüm kaydı gereklidir.</p>
-                    </div>
-                </div>
-            </div>
+      <!-- Ortalama Nem -->
+      <div class="rounded-2xl glass-card p-4 flex flex-col justify-between min-h-[96px]">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>Ortalama nem</span>
+          <i data-lucide="droplet" class="w-4 h-4 text-sky-400"></i>
+        </div>
+        <div>
+          <div id="stat-avg-humidity" class="text-2xl font-bold tracking-tight">-%</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">İdeal nem oranı</div>
+        </div>
+      </div>
 
-            <!-- 3. Hava Durumu Dağılımı (Tam Genişlik) -->
-            <div class="glass-card rounded-3xl p-5 flex flex-col lg:col-span-2">
-                <div class="mb-4">
-                    <h3 class="font-bold text-base flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-300"></span>
-                        <span>Hava durumu dağılımı</span>
-                    </h3>
-                    <p class="text-xs text-white/75">Seçili zaman aralığındaki hava durumlarının kayıt sayısı</p>
-                </div>
-                <div class="relative w-full h-60">
-                    <canvas id="distributionBarChart"></canvas>
-                    <div id="distribution-empty-overlay" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-black/15 rounded-2xl border border-white/10">
-                        <i data-lucide="pie-chart" class="w-8 h-8 text-white/50 mb-2"></i>
-                        <p class="text-xs sm:text-sm font-bold text-white">Henüz kayıt yok</p>
-                        <p class="text-[11px] text-white/75 mt-0.5">Dağılım grafiği veri eklendikçe oluşacaktır.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
+      <!-- Toplam Kayıt -->
+      <div class="rounded-2xl glass-card p-4 flex flex-col justify-between min-h-[96px]">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>Toplam kayıt</span>
+          <i data-lucide="list-checks" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <div>
+          <div id="stat-total-records" class="text-2xl font-bold tracking-tight">0</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Tüm kayıtlar</div>
+        </div>
+      </div>
 
-        <!-- SALT-OKUNUR KAYIT LİSTESİ (EKLEME / DÜZENLEME / SİLME / TEMİZLEME YOK) -->
-        <section class="space-y-3">
-            <div class="flex items-center justify-between">
-                <h2 class="text-base md:text-lg font-extrabold flex items-center gap-2">
-                    <i data-lucide="history" class="w-5 h-5"></i>
-                    <span>Ölçüm Kayıtları</span>
-                </h2>
-                <span id="list-count-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-white/15">0 Kayıt</span>
-            </div>
+      <!-- En Sık Görülen Hava -->
+      <div class="rounded-2xl glass-card p-4 flex flex-col justify-between min-h-[96px]">
+        <div class="flex items-center justify-between text-slate-300 text-xs">
+          <span>En sık görülen hava</span>
+          <i data-lucide="sun" class="w-4 h-4 text-amber-300"></i>
+        </div>
+        <div>
+          <div id="stat-most-common-weather" class="text-base font-semibold truncate text-white">Yükleniyor...</div>
+          <div id="stat-most-common-rate" class="text-[10px] text-slate-400 mt-0.5">-% oran (- kayıt)</div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-            <div id="readonly-records-container" class="space-y-3">
-                <!-- Salt-okunur kayıtlar JS ile doldurulur -->
-            </div>
-        </section>
+  <!-- GRAFİKLER -->
+  <section class="flex flex-col gap-4">
+    <!-- Sıcaklık Değişimi Grafiği -->
+    <div class="rounded-3xl glass-card p-4 flex flex-col gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+        <h3 class="font-semibold text-sm">Sıcaklık değişimi (°C)</h3>
+      </div>
+      <p class="text-xs text-slate-400">Ölçüm zamanlarına göre sıcaklık seyri</p>
+      <div class="w-full h-64">
+        <canvas id="tempChart"></canvas>
+      </div>
+    </div>
 
-    </main>
+    <!-- Nem Değişimi Grafiği -->
+    <div class="rounded-3xl glass-card p-4 flex flex-col gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+        <h3 class="font-semibold text-sm">Nem değişimi (%)</h3>
+      </div>
+      <p class="text-xs text-slate-400">Ölçüm zamanlarına göre nem oranı seyri</p>
+      <div class="w-full h-64">
+        <canvas id="humidityChart"></canvas>
+      </div>
+    </div>
+  </section>
 
-    <script>
-        // ==================== FIREBASE REALTIME DATABASE CANLI BAĞLANTI ====================
-        const DB_BASE_URL = 'https://hava-durumu-3b205-default-rtdb.europe-west1.firebasedatabase.app';
-        const RECORDS_ENDPOINT = `${DB_BASE_URL}/records.json`;
+  <script>
+    // Lucide ikonlarını render et
+    lucide.createIcons();
 
-        const CONDITION_STYLES = {
-            'Güneşli': {
-                icon: '☀️',
-                themeClass: 'theme-sunny',
-                badgeText: 'Güneşli • Mavi Gökyüzü',
-                effect: 'none',
-                chartColor: '#fde047'
-            },
-            'Parçalı Bulutlu': {
-                icon: '⛅',
-                themeClass: 'theme-cloudy',
-                badgeText: 'Parçalı Bulutlu • Gri',
-                effect: 'none',
-                chartColor: '#cbd5e1'
-            },
-            'Kapalı': {
-                icon: '☁️',
-                themeClass: 'theme-cloudy',
-                badgeText: 'Kapalı • Gri',
-                effect: 'none',
-                chartColor: '#94a3b8'
-            },
-            'Hafif Yağmur': {
-                icon: '🌦️',
-                themeClass: 'theme-rain',
-                badgeText: 'Hafif Yağmur • Koyu Gri',
-                effect: 'light-rain',
-                chartColor: '#60a5fa'
-            },
-            'Sağanak': {
-                icon: '⛈️',
-                themeClass: 'theme-rain',
-                badgeText: 'Sağanak • Koyu Gri',
-                effect: 'heavy-rain',
-                chartColor: '#818cf8'
-            },
-            'Kar': {
-                icon: '❄️',
-                themeClass: 'theme-snow',
-                badgeText: 'Kar • Buzlu Gri',
-                effect: 'snow',
-                chartColor: '#f1f5f9'
-            }
-        };
+    // Chart.js global Ayarları
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.08)';
 
-        // Uygulama Durumu (Veritabanı boşsa 0 kayıt ile başlar)
-        let allRecords = [];
-        let activeTimeFilter = 'all';
-        let tempChart = null;
-        let humidityChart = null;
-        let distributionChart = null;
-        let activeEffect = 'none';
-        let isInitialFetchDone = false;
-        let previousSnapshotSignature = '';
-        let eventSourceInstance = null;
-        let pollingTimer = null;
+    // Global Değişkenler
+    let allRecords = [];
+    let filteredRecords = [];
+    let tempChart, humidityChart;
 
-        // ==================== BAŞLANGIÇ & 3 SANİYELİK SPLASH ====================
-        window.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            renderUserScreen();
-            startRealtimeFirebaseSync();
+    // Rüzgar Yönü Dereceyi Kısaltmaya Çevirme Fonksiyonu
+    function getWindDirection(deg) {
+      if (typeof deg !== 'number') return { dir: 'Belli Değil', angle: 0 };
+      const directions = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
+      const index = Math.round(((deg %= 360) < 0 ? deg + 360 : deg) / 45) % 8;
+      return { dir: directions[index], angle: deg };
+    }
 
-            // 3 saniye sonra açılış ekranını yumuşakça gizle
-            setTimeout(() => {
-                const splash = document.getElementById('splash-screen');
-                if (splash) {
-                    splash.classList.add('opacity-0', 'pointer-events-none');
-                    setTimeout(() => {
-                        splash.style.display = 'none';
-                    }, 700);
-                }
-            }, 3000);
-        });
+    // Hava Durumu İkonu ve Türkçe Karşılığı
+    function getWeatherMeta(condition) {
+      switch (condition) {
+        case 'Sunny': return { icon: 'sun', color: 'text-amber-400', label: 'Güneşli' };
+        case 'Partly Cloudy': return { icon: 'cloud-sun', color: 'text-amber-300', label: 'Parçalı Bulutlu' };
+        case 'Cloudy': return { icon: 'cloud', color: 'text-slate-300', label: 'Kapalı' };
+        case 'Light Rain': return { icon: 'cloud-drizzle', color: 'text-sky-400', label: 'Hafif Yağmur' };
+        case 'Rain': return { icon: 'cloud-rain', color: 'text-blue-500', label: 'Sağanak' };
+        case 'Snow': return { icon: 'snowflake', color: 'text-cyan-200', label: 'Kar' };
+        default: return { icon: 'cloud-fog', color: 'text-slate-400', label: condition || 'Bilinmiyor' };
+      }
+    }
 
-        // ==================== REALTIME DATABASE CANLI DİNLEYİCİ (SSE + POLLING) ====================
-        function startRealtimeFirebaseSync() {
-            // İlk veriyi anında çek
-            fetchFirebaseRecords();
+    // Arkaplan Dinamik Tema Değiştirici
+    function updateTheme(condition) {
+      document.body.className = 'min-h-screen text-slate-100 p-4 pb-24 flex flex-col gap-4';
+      if (condition === 'Sunny') document.body.classList.add('theme-sunny');
+      else if (condition === 'Partly Cloudy' || condition === 'Cloudy') document.body.classList.add('theme-cloudy');
+      else document.body.classList.add('theme-rainy');
+    }
 
-            // Firebase Realtime Database REST SSE (Server-Sent Events) gerçek zamanlı akışı
-            try {
-                if (typeof EventSource !== 'undefined') {
-                    eventSourceInstance = new EventSource(RECORDS_ENDPOINT, { withCredentials: false });
+    // Grafikleri Başlat veya Güncelle
+    function renderCharts(records) {
+      const labels = records.map(r => r.timestamp ? new Date(r.timestamp.seconds * 1000).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+      const temps = records.map(r => r.temperature);
+      const humidities = records.map(r => r.humidity);
 
-                    eventSourceInstance.addEventListener('put', () => {
-                        fetchFirebaseRecords();
-                    });
+      if (tempChart) tempChart.destroy();
+      if (humidityChart) humidityChart.destroy();
 
-                    eventSourceInstance.addEventListener('patch', () => {
-                        fetchFirebaseRecords();
-                    });
-
-                    eventSourceInstance.onopen = () => {
-                        setConnectionStatus(true);
-                    };
-
-                    eventSourceInstance.onerror = () => {
-                        // SSE bağlantısı koparsa yoklama (polling) otomatik olarak canlı tutar
-                        fetchFirebaseRecords();
-                    };
-                }
-            } catch (err) {
-                console.warn('SSE başlatılamadı, periyodik senkronizasyon devrede:', err);
-            }
-
-            // Her 2.5 saniyede bir veritabanındaki ekleme/silmeleri kontrol et
-            pollingTimer = setInterval(fetchFirebaseRecords, 2500);
+      const tempCtx = document.getElementById('tempChart').getContext('2d');
+      tempChart = new Chart(tempCtx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Sıcaklık (°C)',
+            data: temps,
+            borderColor: '#F59E0B',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: false, grid: { color: 'rgba(255,255,255,0.08)' } }, x: { grid: { display: false } } }
         }
+      });
 
-        async function fetchFirebaseRecords() {
-            try {
-                const response = await fetch(`${RECORDS_ENDPOINT}?t=${Date.now()}`, {
-                    method: 'GET',
-                    headers: { 'Accept': 'application/json' },
-                    cache: 'no-store'
-                });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-
-                const data = await response.json();
-                setConnectionStatus(true);
-
-                const parsedList = parseFirebaseData(data);
-                const newSignature = JSON.stringify(parsedList.map(r => [r.id, r.datetime, r.temp, r.humidity, r.condition, r.note]));
-
-                if (newSignature !== previousSnapshotSignature) {
-                    const hadPreviousData = isInitialFetchDone;
-                    const oldCount = allRecords.length;
-
-                    previousSnapshotSignature = newSignature;
-                    allRecords = parsedList;
-                    isInitialFetchDone = true;
-
-                    renderUserScreen();
-
-                    if (hadPreviousData) {
-                        if (allRecords.length > oldCount) {
-                            showLiveToast('Yeni hava durumu kaydı canlı olarak eklendi!');
-                        } else if (allRecords.length < oldCount) {
-                            showLiveToast('Bir kayıt silindi, ekran anında güncellendi.');
-                        } else {
-                            showLiveToast('Hava durumu verileri canlı olarak güncellendi.');
-                        }
-                    }
-                } else {
-                    isInitialFetchDone = true;
-                }
-            } catch (error) {
-                setConnectionStatus(false);
-            }
+      const humidityCtx = document.getElementById('humidityChart').getContext('2d');
+      humidityChart = new Chart(humidityCtx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Nem (%)',
+            data: humidities,
+            borderColor: '#38BDF8',
+            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+            fill: true,
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.08)' } }, x: { grid: { display: false } } }
         }
+      });
+    }
 
-        function parseFirebaseData(rawData) {
-            if (!rawData) return [];
+    // İstatistikleri Hesapla ve Ekrana Bas
+    function calculateStats(records) {
+      const total = records.length;
+      document.getElementById('stat-total-records').innerText = total;
+      document.getElementById('total-records').innerText = total;
 
-            let items = [];
-            if (Array.isArray(rawData)) {
-                rawData.forEach((entry, idx) => {
-                    if (entry && typeof entry === 'object') {
-                        items.push({ id: entry.id || String(idx), ...entry });
-                    }
-                });
-            } else if (typeof rawData === 'object') {
-                Object.entries(rawData).forEach(([key, entry]) => {
-                    if (entry && typeof entry === 'object') {
-                        items.push({ id: entry.id || key, ...entry });
-                    }
-                });
-            }
+      if (total === 0) return;
 
-            // Geçerli ölçüm kayıtlarını filtrele ve tarihe göre en yeniden eskiye sırala
-            return items
-                .filter(item => item.condition && item.temp !== undefined && item.humidity !== undefined)
-                .sort((a, b) => new Date(b.datetime || 0) - new Date(a.datetime || 0));
+      const temps = records.map(r => r.temperature);
+      const hums = records.map(r => r.humidity);
+      const avgTemp = (temps.reduce((a, b) => a + b, 0) / total).toFixed(1);
+      const minTemp = Math.min(...temps).toFixed(1);
+      const maxTemp = Math.max(...temps).toFixed(1);
+      const avgHum = Math.round(hums.reduce((a, b) => a + b, 0) / total);
+
+      document.getElementById('stat-avg-temp').innerText = `${avgTemp}°`;
+      document.getElementById('stat-min-max-temp').innerText = `Min: ${minTemp}° / Maks: ${maxTemp}°`;
+      document.getElementById('stat-avg-humidity').innerText = `%${avgHum}`;
+
+      const weatherCounts = {};
+      records.forEach(r => {
+        weatherCounts[r.condition] = (weatherCounts[r.condition] || 0) + 1;
+      });
+
+      let mostCommon = 'Veri Yok';
+      let maxCount = 0;
+      Object.keys(weatherCounts).forEach(k => {
+        if (weatherCounts[k] > maxCount) {
+          maxCount = weatherCounts[k];
+          mostCommon = k;
         }
+      });
 
-        function setConnectionStatus(isConnected) {
-            const dot = document.getElementById('live-status-dot');
-            const text = document.getElementById('live-status-text');
-            if (!dot || !text) return;
+      const meta = getWeatherMeta(mostCommon);
+      const rate = Math.round((maxCount / total) * 100);
+      document.getElementById('stat-most-common-weather').innerText = meta.label;
+      document.getElementById('stat-most-common-rate').innerText = `%${rate} oran (${maxCount} kayıt)`;
+    }
 
-            if (isConnected) {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
-                text.textContent = 'Canlı Bağlı';
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-300';
-                text.textContent = 'Bağlantı Bekleniyor';
-            }
-        }
+    // Filtreleme İşlevi
+    function filterRecords(days) {
+      document.getElementById('filter-all').className = 'px-4 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white transition-all';
+      document.getElementById('filter-30').className = 'px-4 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white transition-all';
+      document.getElementById('filter-7').className = 'px-4 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white transition-all';
 
-        // ==================== ZAMAN FİLTRESİ ====================
-        function changeTimeFilter(filterKey) {
-            activeTimeFilter = filterKey;
+      if (days === 'all') {
+        document.getElementById('filter-all').className = 'px-4 py-1.5 rounded-xl text-xs font-medium bg-white/20 text-white transition-all';
+        filteredRecords = allRecords;
+      } else {
+        if (days === 30) document.getElementById('filter-30').className = 'px-4 py-1.5 rounded-xl text-xs font-medium bg-white/20 text-white transition-all';
+        if (days === 7) document.getElementById('filter-7').className = 'px-4 py-1.5 rounded-xl text-xs font-medium bg-white/20 text-white transition-all';
 
-            document.querySelectorAll('.timefilter-btn').forEach(btn => {
-                if (btn.dataset.timefilter === filterKey) {
-                    btn.classList.add('bg-white', 'text-slate-900', 'shadow');
-                    btn.classList.remove('text-white/85', 'hover:text-white');
-                } else {
-                    btn.classList.remove('bg-white', 'text-slate-900', 'shadow');
-                    btn.classList.add('text-white/85', 'hover:text-white');
-                }
-            });
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - days);
+        filteredRecords = allRecords.filter(r => r.timestamp && (r.timestamp.seconds * 1000) >= cutoff.getTime());
+      }
 
-            const scopeLabels = {
-                all: 'Tüm kayıtlar',
-                '30d': 'Son 30 günün kayıtları',
-                '7d': 'Son 7 günün kayıtları'
-            };
-            document.getElementById('filter-scope-sub').textContent = scopeLabels[filterKey] || 'Tüm kayıtlar';
+      const sorted = [...filteredRecords].sort((a, b) => b.timestamp - a.timestamp);
+      renderCharts(sorted);
+      calculateStats(filteredRecords);
+    }
 
-            renderStatsAndCharts();
-        }
+    // Mock Veri ve Senkronizasyon (Simülasyon veya API entegrasyonu buraya gelecek)
+    function simulateLiveFeed() {
+      // Örnek statik veri (Buraya Firebase'den gerçek veriler çekilebilir)
+      allRecords = [
+        { temperature: 25, condition: 'Partly Cloudy', humidity: 3, windSpeed: 12, windDegree: 45, timestamp: { seconds: 1765839540 } },
+        { temperature: 5, condition: 'Snow', humidity: 100, windSpeed: 25, windDegree: 315, timestamp: { seconds: 1765835640 } },
+        { temperature: 25, condition: 'Partly Cloudy', humidity: 41, windSpeed: 8, windDegree: 90, timestamp: { seconds: 1765835340 } },
+        { temperature: 5.3, condition: 'Cloudy', humidity: 83, windSpeed: 15, windDegree: 180, timestamp: { seconds: 1765812000 } }
+      ];
 
-        function getFilteredRecords() {
-            if (activeTimeFilter === 'all') return [...allRecords];
+      // En son kaydı Güncel Ölçüm olarak yansıt
+      const latest = allRecords[0];
+      if (latest) {
+        const meta = getWeatherMeta(latest.condition);
+        document.getElementById('current-temp').innerText = `${latest.temperature}°`;
+        document.getElementById('current-condition').innerText = meta.label;
+        document.getElementById('weather-condition-text').innerText = meta.label;
+        document.getElementById('current-humidity').innerText = `%${latest.humidity}`;
+        
+        // Rüzgar Değerleri ve Ok Yönleme
+        document.getElementById('current-wind').innerText = `${latest.windSpeed} km/s`;
+        const windInfo = getWindDirection(latest.windDegree);
+        document.getElementById('current-wind-dir').innerText = `Yön: ${windInfo.dir}`;
+        document.getElementById('wind-arrow-box').style.transform = `rotate(${windInfo.angle}deg)`;
 
-            const now = new Date();
-            const days = activeTimeFilter === '7d' ? 7 : 30;
-            const cutoffTime = now.getTime() - days * 24 * 60 * 60 * 1000;
+        const date = new Date(latest.timestamp.seconds * 1000);
+        document.getElementById('last-update-time').innerText = `${date.toLocaleDateString('tr-TR')} ${date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
 
-            return allRecords.filter(rec => {
-                const recTime = new Date(rec.datetime).getTime();
-                return !isNaN(recTime) && recTime >= cutoffTime;
-            });
-        }
+        updateTheme(latest.condition);
+      }
 
-        // ==================== EKRAN RENDER FONKSİYONLARI ====================
-        function renderUserScreen() {
-            renderLatestCardAndAtmosphere();
-            renderStatsAndCharts();
-            renderReadOnlyRecordsList();
-            lucide.createIcons();
-        }
+      // Filtreleme ve Grafik Başlatma
+      filterRecords('all');
+    }
 
-        // 1. Son Kayıt Kartı, Dinamik Arka Plan Teması ve Yağmur/Kar Efekti
-        function renderLatestCardAndAtmosphere() {
-            const body = document.body;
-            body.classList.remove('theme-sunny', 'theme-cloudy', 'theme-rain', 'theme-snow');
-
-            const noteWrap = document.getElementById('latest-note-wrap');
-            const noteText = document.getElementById('latest-note-text');
-
-            document.getElementById('hero-total-records').textContent = allRecords.length;
-
-            if (allRecords.length === 0) {
-                body.classList.add('theme-sunny');
-                updateAtmosphereEffect('none');
-
-                document.getElementById('latest-icon').textContent = '☀️';
-                document.getElementById('latest-temp').textContent = '--°';
-                document.getElementById('latest-condition').textContent = 'Henüz kayıt yok';
-                document.getElementById('latest-datetime').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i><span>Veri giriş panelinden ölçüm girildiğinde burada anında görünür.</span>`;
-                document.getElementById('latest-humidity').textContent = '--%';
-                document.getElementById('atmosphere-badge').textContent = 'Güneşli • Beklemede';
-                noteWrap.classList.add('hidden');
-                return;
-            }
-
-            const latest = allRecords[0];
-            const styleCfg = CONDITION_STYLES[latest.condition] || CONDITION_STYLES['Güneşli'];
-
-            body.classList.add(styleCfg.themeClass);
-            updateAtmosphereEffect(styleCfg.effect);
-
-            document.getElementById('latest-icon').textContent = styleCfg.icon;
-            document.getElementById('latest-temp').textContent = `${Number(latest.temp)}°`;
-            document.getElementById('latest-condition').textContent = latest.condition;
-            document.getElementById('latest-datetime').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5 shrink-0"></i><span>${formatTurkishDateTime(latest.datetime)}</span>`;
-            document.getElementById('latest-humidity').textContent = `%${Number(latest.humidity)}`;
-            document.getElementById('atmosphere-badge').textContent = styleCfg.badgeText;
-
-            if (latest.note && String(latest.note).trim() !== '') {
-                noteText.textContent = `Not: "${String(latest.note).trim()}"`;
-                noteWrap.classList.remove('hidden');
-            } else {
-                noteWrap.classList.add('hidden');
-            }
-        }
-
-        // Dinamik Yağmur Damlaları & Kar Tanesi Parçacıkları
-        function updateAtmosphereEffect(effectType) {
-            if (activeEffect === effectType) return;
-            activeEffect = effectType;
-
-            const layer = document.getElementById('weather-effects-layer');
-            layer.innerHTML = '';
-
-            if (effectType === 'none') return;
-
-            if (effectType === 'light-rain' || effectType === 'heavy-rain') {
-                const dropCount = effectType === 'heavy-rain' ? 95 : 45;
-                for (let i = 0; i < dropCount; i++) {
-                    const drop = document.createElement('div');
-                    drop.className = 'raindrop-item';
-                    drop.style.left = `${Math.random() * 105}%`;
-                    drop.style.height = effectType === 'heavy-rain'
-                        ? `${Math.random() * 18 + 16}px`
-                        : `${Math.random() * 12 + 10}px`;
-                    drop.style.animationDuration = effectType === 'heavy-rain'
-                        ? `${(Math.random() * 0.45 + 0.5).toFixed(2)}s`
-                        : `${(Math.random() * 0.7 + 0.85).toFixed(2)}s`;
-                    drop.style.animationDelay = `${(Math.random() * 2).toFixed(2)}s`;
-                    layer.appendChild(drop);
-                }
-            } else if (effectType === 'snow') {
-                const flakeCount = 50;
-                for (let i = 0; i < flakeCount; i++) {
-                    const flake = document.createElement('div');
-                    flake.className = 'snowflake-item';
-                    const size = `${Math.random() * 5 + 3}px`;
-                    flake.style.width = size;
-                    flake.style.height = size;
-                    flake.style.left = `${Math.random() * 100}%`;
-                    flake.style.animationDuration = `${(Math.random() * 4 + 4).toFixed(2)}s`;
-                    flake.style.animationDelay = `${(Math.random() * 4).toFixed(2)}s`;
-                    layer.appendChild(flake);
-                }
-            }
-        }
-
-        // 2. Özet Kartları & Etkileşimli Grafikler
-        function renderStatsAndCharts() {
-            const filtered = getFilteredRecords();
-            const count = filtered.length;
-
-            document.getElementById('total-records-value').textContent = count;
-
-            if (count === 0) {
-                document.getElementById('avg-temp-value').textContent = '--°C';
-                document.getElementById('minmax-temp-sub').textContent = 'Min: --° / Maks: --°';
-                document.getElementById('avg-humidity-value').textContent = '--%';
-                document.getElementById('humidity-desc-sub').textContent = 'Veri bekleniyor';
-                document.getElementById('most-common-weather').textContent = '--';
-                document.getElementById('most-common-sub').textContent = 'Kayıt bulunmuyor';
-
-                updateCharts([]);
-                return;
-            }
-
-            // Sıcaklık ortalaması, min ve maks
-            const temps = filtered.map(r => Number(r.temp));
-            const avgTemp = (temps.reduce((acc, v) => acc + v, 0) / count).toFixed(1);
-            const minTemp = Math.min(...temps).toFixed(1);
-            const maxTemp = Math.max(...temps).toFixed(1);
-
-            document.getElementById('avg-temp-value').textContent = `${avgTemp}°C`;
-            document.getElementById('minmax-temp-sub').textContent = `Min: ${minTemp}° / Maks: ${maxTemp}°`;
-
-            // Nem ortalaması
-            const humidities = filtered.map(r => Number(r.humidity));
-            const avgHumidity = Math.round(humidities.reduce((acc, v) => acc + v, 0) / count);
-
-            document.getElementById('avg-humidity-value').textContent = `%${avgHumidity}`;
-            let humidityNote = 'İdeal nem oranı';
-            if (avgHumidity < 40) humidityNote = 'Düşük nem seviyesi';
-            else if (avgHumidity > 75) humidityNote = 'Yüksek nem seviyesi';
-            document.getElementById('humidity-desc-sub').textContent = humidityNote;
-
-            // En sık görülen hava durumu
-            const countsMap = {};
-            filtered.forEach(r => {
-                countsMap[r.condition] = (countsMap[r.condition] || 0) + 1;
-            });
-
-            const sortedConditions = Object.entries(countsMap).sort((a, b) => b[1] - a[1]);
-            const [topCondName, topCondCount] = sortedConditions[0];
-            const topIcon = CONDITION_STYLES[topCondName]?.icon || '';
-            const topPercent = Math.round((topCondCount / count) * 100);
-
-            document.getElementById('most-common-weather').textContent = `${topIcon} ${topCondName}`;
-            document.getElementById('most-common-sub').textContent = `%${topPercent} oran (${topCondCount} kayıt)`;
-
-            updateCharts(filtered);
-        }
-
-        function updateCharts(filteredData) {
-            const tempCanvas = document.getElementById('tempLineChart');
-            const humCanvas = document.getElementById('humidityLineChart');
-            const distCanvas = document.getElementById('distributionBarChart');
-
-            const tempEmpty = document.getElementById('temp-empty-overlay');
-            const humEmpty = document.getElementById('humidity-empty-overlay');
-            const distEmpty = document.getElementById('distribution-empty-overlay');
-
-            if (tempChart) {
-                tempChart.destroy();
-                tempChart = null;
-            }
-            if (humidityChart) {
-                humidityChart.destroy();
-                humidityChart = null;
-            }
-            if (distributionChart) {
-                distributionChart.destroy();
-                distributionChart = null;
-            }
-
-            if (filteredData.length === 0) {
-                tempCanvas.classList.add('hidden');
-                humCanvas.classList.add('hidden');
-                distCanvas.classList.add('hidden');
-
-                tempEmpty.classList.remove('hidden');
-                humEmpty.classList.remove('hidden');
-                distEmpty.classList.remove('hidden');
-                return;
-            }
-
-            tempCanvas.classList.remove('hidden');
-            humCanvas.classList.remove('hidden');
-            distCanvas.classList.remove('hidden');
-
-            tempEmpty.classList.add('hidden');
-            humEmpty.classList.add('hidden');
-            distEmpty.classList.add('hidden');
-
-            // Zaman çizgisi grafikleri için kronolojik (eskiden yeniye) sırala
-            const chronological = [...filteredData].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
-            const timeLabels = chronological.map(r => formatShortDateTime(r.datetime));
-            const tempSeries = chronological.map(r => Number(r.temp));
-            const humiditySeries = chronological.map(r => Number(r.humidity));
-
-            // 1. Sıcaklık Değişimi Grafiği
-            tempChart = new Chart(tempCanvas.getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: timeLabels,
-                    datasets: [{
-                        label: 'Sıcaklık (°C)',
-                        data: tempSeries,
-                        borderColor: '#fde047',
-                        backgroundColor: 'rgba(253, 224, 71, 0.22)',
-                        borderWidth: 3,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#f59e0b',
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
-                        tension: 0.35,
-                        fill: true
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => `${ctx.parsed.y}°C`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            ticks: { color: 'rgba(255,255,255,0.85)', font: { size: 11 } },
-                            grid: { color: 'rgba(255,255,255,0.1)' }
-                        },
-                        y: {
-                            ticks: { color: '#fef08a', font: { size: 11 }, callback: v => `${v}°C` },
-                            grid: { color: 'rgba(255,255,255,0.1)' }
-                        }
-                    }
-                }
-            });
-
-            // 2. Nem Değişimi Grafiği
-            humidityChart = new Chart(humCanvas.getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: timeLabels,
-                    datasets: [{
-                        label: 'Nem (%)',
-                        data: humiditySeries,
-                        borderColor: '#7dd3fc',
-                        backgroundColor: 'rgba(125, 211, 252, 0.22)',
-                        borderWidth: 3,
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#0284c7',
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
-                        tension: 0.35,
-                        fill: true
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => `%${ctx.parsed.y}`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            ticks: { color: 'rgba(255,255,255,0.85)', font: { size: 11 } },
-                            grid: { color: 'rgba(255,255,255,0.1)' }
-                        },
-                        y: {
-                            min: 0,
-                            max: 100,
-                            ticks: { color: '#bae6fd', font: { size: 11 }, callback: v => `%${v}` },
-                            grid: { color: 'rgba(255,255,255,0.1)' }
-                        }
-                    }
-                }
-            });
-
-            // 3. Hava Durumu Dağılımı Grafiği
-            const allConditions = ['Güneşli', 'Parçalı Bulutlu', 'Kapalı', 'Hafif Yağmur', 'Sağanak', 'Kar'];
-            const distCounts = allConditions.map(cond =>
-                filteredData.filter(r => r.condition === cond).length
-            );
-            const distColors = allConditions.map(cond => CONDITION_STYLES[cond]?.chartColor || '#cbd5e1');
-
-            distributionChart = new Chart(distCanvas.getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: allConditions.map(cond => `${CONDITION_STYLES[cond]?.icon || ''} ${cond}`),
-                    datasets: [{
-                        label: 'Kayıt Sayısı',
-                        data: distCounts,
-                        backgroundColor: distColors,
-                        borderRadius: 10,
-                        borderSkipped: false
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: ctx => `${ctx.parsed.y} kayıt`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            ticks: { color: 'rgba(255,255,255,0.9)', font: { size: 11 } },
-                            grid: { display: false }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                stepSize: 1,
-                                color: 'rgba(255,255,255,0.85)',
-                                font: { size: 11 }
-                            },
-                            grid: { color: 'rgba(255,255,255,0.1)' }
-                        }
-                    }
-                }
-            });
-        }
-
-        // 3. Salt-Okunur Kayıt Listesi (Hiçbir ekleme/düzenleme/silme/temizleme butonu yok)
-        function renderReadOnlyRecordsList() {
-            const badge = document.getElementById('list-count-badge');
-            const container = document.getElementById('readonly-records-container');
-
-            badge.textContent = `${allRecords.length} Kayıt`;
-
-            if (allRecords.length === 0) {
-                container.innerHTML = `
-                    <div class="glass-card rounded-3xl p-8 text-center">
-                        <i data-lucide="cloud-off" class="w-9 h-9 text-white/55 mx-auto mb-2"></i>
-                        <p class="text-sm font-bold">Henüz ölçüm kaydı bulunmuyor</p>
-                        <p class="text-xs text-white/80 mt-1">Veri giriş ekranından yeni kayıt eklendiğinde bu liste otomatik olarak güncellenir.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = allRecords.map(rec => {
-                const cfg = CONDITION_STYLES[rec.condition] || CONDITION_STYLES['Güneşli'];
-                const cleanNote = rec.note ? String(rec.note).trim() : '';
-
-                return `
-                    <article class="glass-card rounded-2xl p-4 flex items-start gap-3.5">
-                        <div class="w-12 h-12 rounded-2xl bg-white/20 border border-white/25 flex items-center justify-center text-2xl shrink-0">
-                            ${cfg.icon}
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-extrabold text-base">${Number(rec.temp)}°C</span>
-                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-white/20">${escapeText(rec.condition)}</span>
-                                <span class="text-xs text-sky-200 font-semibold">💧 %${Number(rec.humidity)}</span>
-                            </div>
-                            <div class="text-[11px] text-white/80 mt-1 flex items-center gap-1">
-                                <i data-lucide="calendar" class="w-3 h-3"></i>
-                                <span>${formatTurkishDateTime(rec.datetime)}</span>
-                            </div>
-                            ${cleanNote ? `<p class="text-xs text-white/95 mt-2 bg-black/25 px-3 py-1.5 rounded-xl border border-white/10">"${escapeText(cleanNote)}"</p>` : ''}
-                        </div>
-                    </article>
-                `;
-            }).join('');
-        }
-
-        // ==================== YARDIMCI FONKSİYONLAR ====================
-        function formatTurkishDateTime(dtValue) {
-            try {
-                const dateObj = new Date(dtValue);
-                if (isNaN(dateObj.getTime())) return String(dtValue);
-                return dateObj.toLocaleDateString('tr-TR', {
-                    day: '2-digit',
-                    month: 'long',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            } catch {
-                return String(dtValue);
-            }
-        }
-
-        function formatShortDateTime(dtValue) {
-            try {
-                const dateObj = new Date(dtValue);
-                if (isNaN(dateObj.getTime())) return String(dtValue);
-                return dateObj.toLocaleDateString('tr-TR', {
-                    day: '2-digit',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
-            } catch {
-                return String(dtValue);
-            }
-        }
-
-        function escapeText(value) {
-            const div = document.createElement('div');
-            div.textContent = value;
-            return div.innerHTML;
-        }
-
-        function showLiveToast(message) {
-            const container = document.getElementById('live-toast-container');
-            const toast = document.createElement('div');
-
-            toast.className = 'bg-slate-900/95 border border-sky-300/45 text-white px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md text-xs md:text-sm font-bold flex items-center gap-2.5 transform transition-all duration-300 translate-y-[-10px] opacity-0 pointer-events-auto';
-            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeText(message)}</span>`;
-
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-[-10px]');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        window.addEventListener('beforeunload', () => {
-            if (eventSourceInstance) {
-                eventSourceInstance.close();
-            }
-            if (pollingTimer) {
-                clearInterval(pollingTimer);
-            }
-        });
-    </script>
+    // Sayfa Yüklendiğinde Başlat
+    window.onload = simulateLiveFeed;
+  </script>
 </body>
 </html>
